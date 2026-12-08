@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event Photo Drop Demo</title>
+<meta name="claude:search" content="A working demo of an event photo drop: a no-sign-in link where guests and volunteers upload many event photos at once, choose where each photo may appear, and send them for review. An organizer approves or declines each photo, and approved photos flow into a public website gallery and a members-only photo book. Uses a fictional neighborhood association and sample images; nothing leaves the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly community volunteer tool, calm and trustworthy, product-grade.
+   IDEA: a shared photo album that fills as guests send pictures; four stops of one flow.
+   PICTURE: the working uploader itself, then the review queue, gallery and member book.
+   COLOUR and TYPE: deep teal field, white cards, coral accent; Fraunces titles, Figtree body.
+   LAYOUT: thin demo bar, four step tabs, one calm column per view, photo grids below. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f7,#0f1c1f);--card:light-dark(#fff,#16282c);--ink:light-dark(#122326,#e8f0f0);--soft:light-dark(#52676b,#9fb3b6);--line:light-dark(#d5e0e1,#2a4146);--teal:#0f4c5c;--teal2:light-dark(#e3eef0,#1d363b);--acc:#e2552d;--ok:#1e7a52}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,'Segoe UI',Arial,sans-serif;overflow-x:clip}
+h1,h2,.brand b{font-family:Fraunces,Georgia,serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3vw,32px)}
+.demo{background:#0a3540;color:#d8ecef;font-size:14px;padding:8px max(5vw,16px);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.demo b{color:#fff}
+.top{background:var(--teal);color:#fff;padding:18px max(5vw,16px) 0}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}.brand b{font-size:22px;display:block}.brand small{opacity:.8}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:600;display:flex;gap:8px;align-items:center;min-height:44px}
+.tabs a span{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.18);font-size:13px}
+.tabs a[aria-current]{background:var(--bg);color:var(--ink)}.tabs a[aria-current] span{background:var(--acc);color:#fff}
+.tabs i{font-style:normal;background:var(--acc);color:#fff;border-radius:999px;font-size:12px;padding:1px 8px}
+main{max-width:1000px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px) 56px}
+.lede{color:var(--soft);font-size:17px;max-width:40em;margin:10px 0 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px);box-shadow:0 10px 30px -18px rgba(15,76,92,.45)}
+label.l{display:block;font-weight:700;font-size:15px;margin:0 0 6px}
+.in{font:inherit;font-size:16px;min-height:48px;width:100%;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.in:focus{border-color:var(--teal);outline:none}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-bottom:18px}
+.drop{position:relative;display:grid;place-items:center;text-align:center;gap:4px;border:2px dashed var(--teal);border-radius:14px;padding:30px 18px;background:var(--teal2);cursor:pointer;margin:0 0 16px}
+.drop.on{border-color:var(--acc)}.drop input{position:absolute;opacity:0;width:1px;height:1px}.drop:focus-within{outline:3px solid var(--acc);outline-offset:3px}
+.drop strong{font-size:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font:inherit;font-weight:700;border:2px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+.btn[disabled]{opacity:.45;cursor:default}.btn.alt{background:transparent;color:var(--ink);border-color:var(--line)}.btn.sm{min-height:44px;font-size:14px;padding:0 14px}
+.btn.go{background:var(--ok);border-color:var(--ok)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chk{display:flex;gap:12px;align-items:flex-start;font-weight:600;margin:4px 0 16px}.chk input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--teal)}
+.small{font-size:14px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:16px 0 0;padding:0;list-style:none}
+.grid li{position:relative;border-radius:12px;overflow:hidden;background:var(--teal2);border:1px solid var(--line)}
+.grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.rm{position:absolute;top:6px;right:6px;width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:rgba(10,53,64,.85);color:#fff;font:700 22px/1 Figtree,sans-serif;cursor:pointer}
+.busy .rm{display:none}
+.ch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px}
+.ch label{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;font-size:13px;font-weight:700;line-height:1.15;border:2px solid var(--line);border-radius:8px;cursor:pointer;padding:2px 4px;background:var(--card)}
+.ch input{position:absolute;opacity:0;width:1px;height:1px}.ch label:has(input:checked){background:var(--teal);border-color:var(--teal);color:#fff}
+.ch label:has(input[value=website]:checked){background:var(--acc);border-color:var(--acc)}
+.grid li::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px}
+.grid li.up::after{background:var(--teal)}.grid li.ok::after{background:var(--ok)}
+.bar{height:10px;border-radius:999px;background:var(--teal2);overflow:hidden;margin:16px 0 6px}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.meta{padding:8px 10px 10px;font-size:13px;line-height:1.35}.meta b{display:block;font-size:14px}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;margin-top:4px;background:var(--teal2);color:var(--ink)}.pill.w{background:var(--acc);color:#fff}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 8px 10px}
+.empty{padding:28px;text-align:center;border:2px dashed var(--line);border-radius:14px;color:var(--soft)}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:0 0 28px;padding:0;list-style:none}
+.flow li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px}.flow b{display:block}
+.ev{margin:28px 0 0}.ev h3{margin:0 0 4px;font-size:18px}
+.site{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card)}
+.sitebar{display:flex;gap:6px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--soft)}.sitebar i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.sitehero{background:var(--teal);color:#fff;padding:28px clamp(18px,3vw,32px)}.sitebody{padding:clamp(18px,3vw,32px)}
+.lock{display:inline-flex;gap:6px;align-items:center;background:var(--teal2);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+.hp{position:absolute;left:-5000px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="demo"><b>Portfolio demo</b><span>Fictional organization and sample photos. Everything runs in your browser; nothing is uploaded or stored.</span></div>
+<div class="top">
+  <div class="brand"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#fff"/><path d="M9 30 18 17l6 8 4-5 7 10z" fill="#0f4c5c"/><circle cx="29" cy="14" r="4" fill="#e2552d"/></svg>
+    <div><b>Maple Hollow Neighbors</b><small>Community association · sample organization</small></div></div>
+  <nav class="tabs" aria-label="Demo steps">
+    <a href="#share"><span>1</span>Guest photo link</a>
+    <a href="#review"><span>2</span>Organizer review <i id="cnt">0</i></a>
+    <a href="#gallery"><span>3</span>Public website</a>
+    <a href="#members"><span>4</span>Member area</a>
+  </nav>
+</div>
+<main>
+<section id="v-share">
+  <h1>Share your photos from the Fall Picnic.</h1>
+  <p class="lede">This is the page guests and volunteers open from a link or QR code. No account or app is needed. Choose up to 100 photos at once, decide where each one may appear, and send them in one step.</p>
+  <form class="card" id="f" novalidate>
+    <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div class="row">
+      <div><label class="l" for="nm">Your name</label><input class="in" id="nm" autocomplete="name" maxlength="80"></div>
+      <div><label class="l" for="em">Email <span class="small">(optional, so we can say thanks)</span></label><input class="in" id="em" type="email" autocomplete="email"></div>
+    </div>
+    <label class="drop" id="dz"><input type="file" id="pics" accept="image/*" multiple>
+      <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#e2552d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-9 8"/></svg>
+      <strong>Choose photos</strong><span class="small" id="dzt">Tap to pick from your phone, or drag photos here. Up to 100 at a time.</span></label>
+    <p class="small" style="margin:-6px 0 16px">No photos handy? <button type="button" class="btn alt sm" id="samp">Add 6 sample photos</button></p>
+    <div id="pickw" hidden><p style="margin:0 0 4px;font-weight:700">Where may each photo appear?</p>
+      <p class="small" style="margin:0 0 10px"><b>Members only</b>: the private photo book in the member area. <b>Website too</b>: also the public website. An organizer reviews every photo first.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn alt sm" data-all="members">All: members only</button><button type="button" class="btn alt sm" data-all="website">All: website too</button><button type="button" class="btn alt sm" id="clr">Remove all</button></div>
+      <ul class="grid" id="grid" aria-label="Your photos"></ul></div>
+    <label class="chk" style="margin-top:18px"><input type="checkbox" id="okb"><span>I took these photos or have permission to share them, and the association may use them where I chose.</span></label>
+    <button class="btn" id="go" type="submit" disabled>Send my photos</button>
+    <p class="small" id="msg" role="status" aria-live="polite" style="margin:12px 0 0"></p>
+    <div class="bar" id="barw" hidden><i id="bar"></i></div>
+  </form>
+  <div class="card" id="thanks" hidden tabindex="-1" style="text-align:center">
+    <h2 id="tht">Photos received.</h2><p>An organizer will review them shortly. In this demo, open <b>Organizer review</b> to see them arrive.</p>
+    <p style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a class="btn" href="#review">Go to organizer review</a><button class="btn alt" type="button" id="more">Send more photos</button></p>
+  </div>
+  <p class="small" style="margin-top:22px;max-width:48em"><b>Privacy:</b> each photo is redrawn and resized before it is sent, which removes hidden camera data such as GPS location. Only the date taken is kept, so the photo is filed under the right event.</p>
+</section>
+
+<section id="v-review" hidden>
+  <h1>Review incoming photos.</h1>
+  <p class="lede">Nothing appears anywhere until an organizer approves it. The organizer sees who sent each photo, when it was taken, and where the sender agreed it may be shown, and receives one summary notification per batch rather than one per photo.</p>
+  <ol class="flow"><li><b>1. Guests send</b>Photos arrive here as pending.</li><li><b>2. Organizer approves</b>Or declines, one at a time or in bulk.</li><li><b>3. Photos publish</b>To the member book, and to the website if the sender allowed it.</li></ol>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px"><button class="btn go sm" id="apall">Approve all pending</button></div>
+  <ul class="grid" id="q" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr))"></ul>
+</section>
+
+<section id="v-gallery" hidden>
+  <div class="site"><div class="sitebar"><i></i><i></i><i></i><span>maplehollow.example / photos</span></div>
+    <div class="sitehero"><h1>Photo gallery</h1><p style="margin:8px 0 0;opacity:.9">Moments from around the neighborhood, shared by our neighbors.</p></div>
+    <div class="sitebody" id="pub"></div></div>
+</section>
+
+<section id="v-members" hidden>
+  <div class="site"><div class="sitebar"><i></i><i></i><i></i><span>maplehollow.example / members / photo-book</span></div>
+    <div class="sitehero"><span class="lock">Signed in as a member</span><h1 style="margin-top:12px">Member photo book</h1><p style="margin:8px 0 0;opacity:.9">Every approved photo, including those shared with members only, filed by event.</p></div>
+    <div class="sitebody" id="mem"></div></div>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EVENTS=[['2026-10-18','Fall Picnic at Willow Park'],['2026-09-12','Creek Cleanup Day'],['2026-08-02','Summer Block Party']];
+const eventFor=day=>{for(const [d,n] of EVENTS)if(day&&day>=d)return n;return 'Fall Picnic at Willow Park';};
+// Sample photos are drawn on the page: simple park and street scenes, no real people or places.
+const PAL=[['#7fb3c8','#f6c177','#3d7a4a'],['#9cc5d6','#f2a65a','#4f7d3a'],['#f4a582','#f7d08a','#5b6c3b'],['#a7c7e7','#fff1c1','#2f6b5a'],['#cfa0c4','#f9d29d','#47694f'],['#8ab6d6','#ffd6a5','#3b5f3d']];
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const scene=(i,w=640,h=640)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),p=PAL[i%PAL.length];
+  const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,p[0]);sky.addColorStop(1,p[1]);g.fillStyle=sky;g.fillRect(0,0,w,h);
+  g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.arc(w*(.2+rnd()*.6),h*.22,40+rnd()*30,0,7);g.fill();
+  g.fillStyle=p[2];g.beginPath();g.moveTo(0,h*.62);for(let x=0;x<=w;x+=40)g.lineTo(x,h*(.58+rnd()*.06));g.lineTo(w,h);g.lineTo(0,h);g.fill();
+  for(let t=0;t<3+i%3;t++){const x=rnd()*w,y=h*.6,s=50+rnd()*60;g.fillStyle='#5a3e2b';g.fillRect(x-6,y-s*.4,12,s*.6);g.fillStyle='rgba(30,70,40,.9)';g.beginPath();g.arc(x,y-s*.7,s*.55,0,7);g.fill();}
+  if(i%2){g.fillStyle='#e2552d';g.fillRect(w*.3,h*.7,w*.4,h*.06);g.fillStyle='#fff';for(let k=0;k<5;k++)g.fillRect(w*.3+k*w*.08+4,h*.7,w*.04,h*.06);}
+  else{g.fillStyle='#fff';g.beginPath();g.moveTo(w*.55,h*.75);g.lineTo(w*.75,h*.55);g.lineTo(w*.95,h*.75);g.fill();g.fillStyle='#0f4c5c';g.fillRect(w*.58,h*.75,w*.34,h*.12);}
+  return c;};
+const toURL=c=>c.toDataURL('image/jpeg',.82);
+let photos=[];let nextId=1;
+const SEEDS=[['Dana R.','website','2026-10-18'],['Marcus L.','members','2026-10-18'],['Priya S.','website','2026-09-12'],['Tom W.','members','2026-09-12'],['Ana G.','website','2026-08-02'],['Ruth K.','website','2026-08-02'],['Leo M.','members','2026-10-18']];
+SEEDS.forEach(([who,pref,day],i)=>photos.push({id:nextId++,src:toURL(scene(i+2,480,480)),who,pref,day,event:eventFor(day),status:i<5?'approved':'pending'}));
+// ---------- views
+const VIEWS=['share','review','gallery','members'];
+const show=()=>{const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'share';VIEWS.forEach(n=>{$('v-'+n).hidden=n!==v;});document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+v));render();window.scrollTo(0,0);};
+addEventListener('hashchange',show);
+const fmt=d=>d?new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'Date unknown';
+const tile=p=>`<li><img src="${p.src}" alt="Photo from ${esc(p.event)}"><div class="meta"><b>${esc(p.who)}</b>${esc(fmt(p.day))}<br><span class="pill${p.pref==='website'?' w':''}">${p.pref==='website'?'Website too':'Members only'}</span></div>`;
+const byEvent=list=>{if(!list.length)return '<div class="empty">No photos here yet. Approve some in Organizer review.</div>';const g={};list.forEach(p=>(g[p.event]=g[p.event]||[]).push(p));
+  return EVENTS.map(e=>e[1]).filter(n=>g[n]).map(n=>`<div class="ev"><h3>${esc(n)}</h3><p class="small" style="margin:0">${g[n].length} photo${g[n].length===1?'':'s'}</p><ul class="grid">${g[n].map(p=>`<li><img src="${p.src}" alt="Photo from ${esc(n)}, shared by ${esc(p.who)}"></li>`).join('')}</ul></div>`).join('');};
+const render=()=>{const pend=photos.filter(p=>p.status==='pending');$('cnt').textContent=pend.length;$('apall').disabled=!pend.length;
+  $('q').innerHTML=pend.length?pend.map(p=>tile(p)+`<div class="meta" style="padding-top:0">Files under: ${esc(p.event)}</div><div class="acts"><button class="btn go sm" data-a="approve" data-id="${p.id}">Approve</button><button class="btn alt sm" data-a="decline" data-id="${p.id}">Decline</button></div></li>`).join(''):'<li class="empty" style="grid-column:1/-1">All caught up. Send photos from the guest link to see them arrive here.</li>';
+  const ok=photos.filter(p=>p.status==='approved');
+  $('pub').innerHTML=byEvent(ok.filter(p=>p.pref==='website'));$('mem').innerHTML=byEvent(ok);};
+$('q').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const p=photos.find(x=>x.id===+b.dataset.id);p.status=b.dataset.a==='approve'?'approved':'declined';render();});
+$('apall').addEventListener('click',()=>{photos.forEach(p=>{if(p.status==='pending')p.status='approved';});render();});
+// ---------- uploader (same behavior as the production page, minus the server)
+const f=$('f'),grid=$('grid'),go=$('go'),msg=$('msg'),okb=$('okb'),nm=$('nm'),dzt=$('dzt'),START=dzt.textContent,MAX=100;let files=[],n=0;
+const ready=()=>{go.disabled=!(files.length&&okb.checked&&nm.value.trim());};
+const count=()=>{$('pickw').hidden=!files.length;dzt.textContent=files.length?files.length+' photo'+(files.length===1?'':'s')+' ready. Add more, or press Send.':START;ready();};
+const add=list=>{let over=0;for(const x of list){if(!/^image\//.test(x.type))continue;if(files.length>=MAX){over++;continue;}
+  const it={file:x,pref:'members'};files.push(it);const li=document.createElement('li'),im=document.createElement('img'),u=URL.createObjectURL(x);im.alt='';im.src=u;li.append(im);
+  const rm=document.createElement('button');rm.type='button';rm.className='rm';rm.textContent='×';rm.setAttribute('aria-label','Remove this photo');
+  rm.addEventListener('click',()=>{if(f.classList.contains('busy'))return;files=files.filter(y=>y!==it);li.remove();msg.textContent='Photo removed.';count();});li.append(rm);
+  const k='c'+(n++),ch=document.createElement('div');ch.className='ch';ch.setAttribute('role','radiogroup');ch.setAttribute('aria-label','Where this photo may appear');
+  [['members','Members only'],['website','Website too']].forEach(([v,t])=>{const l=document.createElement('label'),r=document.createElement('input'),s=document.createElement('span');r.type='radio';r.name=k;r.value=v;r.checked=v==='members';r.addEventListener('change',()=>{it.pref=v;});s.textContent=t;l.append(r,s);ch.append(l);});
+  li.append(ch);grid.append(li);it.li=li;}
+  msg.textContent=over?over+' more could not be added; up to '+MAX+' per batch. Send these first, then the rest.':'';count();};
+$('pics').addEventListener('change',e=>{add(e.target.files);e.target.value='';});
+const dz=$('dz');['dragover','dragenter'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on');}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('on');}));dz.addEventListener('drop',e=>add(e.dataTransfer.files));
+$('samp').addEventListener('click',()=>{const made=[];let left=6;for(let i=0;i<6;i++)scene(i,800,800).toBlob(b=>{made.push(new File([b],'sample-'+i+'.jpg',{type:'image/jpeg'}));if(!--left)add(made);},'image/jpeg',.85);if(!nm.value)nm.value='Sample Guest';});
+$('clr').addEventListener('click',()=>{grid.innerHTML='';files=[];msg.textContent='All photos removed.';count();});
+document.querySelectorAll('[data-all]').forEach(b=>b.addEventListener('click',()=>{files.forEach(x=>{x.pref=b.dataset.all;});grid.querySelectorAll('input[value='+b.dataset.all+']').forEach(r=>{r.checked=true;});}));
+okb.addEventListener('change',ready);nm.addEventListener('input',ready);
+// Read the date taken from the photo's camera data before resizing discards it.
+const taken=file=>new Promise(res=>{if(!/jpe?g/i.test(file.type))return res('');const rd=new FileReader();rd.onload=()=>{try{const v=new DataView(rd.result);if(v.getUint16(0)!==0xFFD8)return res('');let o=2;
+  while(o+10<v.byteLength){const m=v.getUint16(o),len=v.getUint16(o+2);if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949,u16=p=>v.getUint16(p,le),u32=p=>v.getUint32(p,le),
+    val=(p,w)=>{const c=u16(p);for(let i=0;i<c;i++){const e=p+2+i*12;if(u16(e)===w)return u32(e+8);}return 0;},ex=val(t+u32(t+4),0x8769),at=ex&&val(t+ex,0x9003);
+    if(at){let s='';for(let i=0;i<10;i++)s+=String.fromCharCode(v.getUint8(t+at+i));if(/^\d{4}:\d\d:\d\d$/.test(s))return res(s.replace(/:/g,'-'));}return res('');}
+    if((m&0xFF00)!==0xFF00)break;o+=2+len;}}catch(x){}res('');};rd.onerror=()=>res('');rd.readAsArrayBuffer(file.slice(0,262144));});
+// Redraw at up to 2000px: a smaller upload, and the saved copy carries no camera data.
+const shrink=file=>new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const t=document.createElement('canvas'),s=Math.min(1,480/Math.max(c.width,c.height));t.width=c.width*s;t.height=c.height*s;t.getContext('2d').drawImage(c,0,0,t.width,t.height);res(t.toDataURL('image/jpeg',.8));};im.onerror=()=>res('');im.src=u;});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+f.addEventListener('submit',async e=>{e.preventDefault();if(go.disabled)return;if(f.querySelector('[name=website]').value)return;
+  go.disabled=true;f.classList.add('busy');$('barw').hidden=false;let done=0;const list=files.slice(),who=nm.value.trim().slice(0,80);
+  for(const it of list){it.li.className='up';const day=await taken(it.file),src=await shrink(it.file);await wait(250);
+    if(src)photos.push({id:nextId++,src,who,pref:it.pref,day,event:eventFor(day),status:'pending'});
+    it.li.className='ok';done++;$('bar').style.width=Math.round(done/list.length*100)+'%';msg.textContent='Sending '+done+' of '+list.length+'…';}
+  f.classList.remove('busy');files=[];render();f.hidden=true;$('tht').textContent=done+' photo'+(done===1?'':'s')+' received.';$('thanks').hidden=false;$('thanks').focus();});
+$('more').addEventListener('click',()=>{grid.innerHTML='';files=[];$('barw').hidden=true;$('bar').style.width='0';msg.textContent='';okb.checked=false;$('thanks').hidden=true;f.hidden=false;count();});
+show();
+}
+</script>
+</body></html>
