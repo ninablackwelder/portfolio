@@ -4,7 +4,7 @@ Demonstration projects by Nina Blackwelder. Each folder holds one project with i
 
 | Project | What it does |
 |---|---|
-| [Event Photo Drop](event-photo-drop/) · [live demo](https://claude.ai/artifact/3skVjpEyQXyYJGPRw4u1hF) | A single shareable link where event guests send photos; an organizer approves them before they appear on the public website or in a members-only photo book. |
+| [Event Photo Drop](event-photo-drop/) · [live demo](https://ninablackwelder.github.io/portfolio/event-photo-drop/) | A single shareable link where event guests send photos; an organizer approves them before they appear on the public website or in a members-only photo book. |
 
 ## Authorship
 Designed and directed by Nina Blackwelder. Built with AI assistance (Claude); commits written by the AI are labeled as such.

@@ -1,6 +1,6 @@
 # Event Photo Drop (demo)
 
-**[Open the live demo](https://claude.ai/artifact/3skVjpEyQXyYJGPRw4u1hF)** · or download [`index.html`](index.html) and open it in any browser.
+**[Open the live demo](https://ninablackwelder.github.io/portfolio/event-photo-drop/)** · or download [`index.html`](index.html) and open it in any browser.
 
 A single shareable link where event guests and volunteers send their photos, and an organizer approves them before they appear on the public website or in a members-only photo book.
 
